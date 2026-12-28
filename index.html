@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Knight of the Mist</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  body { background: #040a0d; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; font-family: monospace; color: #d8f3dc; }
+  canvas { border: 2px solid #183d42; box-shadow: 0 0 40px #000; image-rendering: pixelated; background: #071318; max-width: 100%; max-height: 100%; }
+  #hint { position: absolute; bottom: 14px; font-size: 13px; color: #7fd8be; background: rgba(7,19,24,0.85); padding: 6px 14px; border: 1px solid #183d42; border-radius: 6px; }
+  b { color: #ffb703; }
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="450"></canvas>
+<div id="hint"><b>A/D</b> — бег | <b>Space/W</b> — прыжок | <b>S</b> — присед | <b>J/ЛКМ</b> — выстрел | <b>Shift/K</b> — рывок</div>
+<script src="game.js"></script>
+</body>
+</html>
+`
