@@ -15,11 +15,10 @@ function playSound(t) {
   else if (t === 'parry') { o.type = 'sine'; o.frequency.setValueAtTime(440, now); o.frequency.exponentialRampToValueAtTime(880, now + 0.18); g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.18); o.start(now); o.stop(now + 0.18); }
 }
 
-const WORLD_W = 3200, GROUND_Y = 385, GRAVITY = 0.55;
-let camX = 0, shake = 0, activeDialog = null, ePressed = false, jumpPressed = false;
+const WORLD_W = 3600, GROUND_Y = 385, GRAVITY = 0.55;
+let camX = 0, shake = 0, activeDialog = null, ePressed = false, jumpPressed = false, gameWin = false;
 const keys = {};
 
-// Управление ПК (клавиатура и мышь)
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
@@ -33,55 +32,61 @@ canvas.addEventListener('mousedown', e => { if (e.button === 0) keys.MouseL = tr
 canvas.addEventListener('mouseup', e => { if (e.button === 0) keys.MouseL = false; if (e.button === 2) keys.MouseR = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-// Управление Телефон (сенсорные кнопки)
 document.querySelectorAll('.t-btn').forEach(btn => {
   const k = btn.dataset.key;
   btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; }, {passive: false});
   btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; if (k==='KeyE') ePressed=false; if (k==='Space') jumpPressed=false; }, {passive: false});
-  btn.addEventListener('touchcancel', e => { keys[k] = false; if (k==='KeyE') ePressed=false; if (k==='Space') jumpPressed=false; });
 });
 
 const stars = Array.from({length: 65}, () => ({x: Math.random()*800, y: Math.random()*240, s: Math.random()>0.7?2:1, a: Math.random()*0.6+0.3}));
-const farTrees = Array.from({length: 42}, (_, i) => ({x: i*85 + Math.random()*30, w: 38+Math.random()*22, h: 190+Math.random()*85}));
-const midTrees = Array.from({length: 34}, (_, i) => ({x: i*110 + Math.random()*40, w: 48+Math.random()*26, h: 240+Math.random()*95}));
+const farTrees = Array.from({length: 48}, (_, i) => ({x: i*85 + Math.random()*30, w: 38+Math.random()*22, h: 190+Math.random()*85}));
+const midTrees = Array.from({length: 38}, (_, i) => ({x: i*110 + Math.random()*40, w: 48+Math.random()*26, h: 240+Math.random()*95}));
 const platforms = [
   {x: 260, y: 315, w: 120, h: 14, t: 'stone'}, {x: 450, y: 260, w: 140, h: 14, t: 'wood'},
   {x: 680, y: 300, w: 110, h: 14, t: 'stone'}, {x: 920, y: 320, w: 150, h: 14, t: 'wood'},
   {x: 1150, y: 255, w: 130, h: 14, t: 'stone'}, {x: 1420, y: 295, w: 160, h: 14, t: 'wood'},
-  {x: 1700, y: 240, w: 140, h: 14, t: 'stone'}, {x: 1980, y: 310, w: 150, h: 14, t: 'wood'}
+  {x: 1700, y: 240, w: 140, h: 14, t: 'stone'}, {x: 1980, y: 310, w: 150, h: 14, t: 'wood'},
+  {x: 2950, y: 280, w: 140, h: 14, t: 'stone'}, {x: 3250, y: 280, w: 140, h: 14, t: 'stone'}
 ];
 const campfires = [{x: 210, y: GROUND_Y}, {x: 1050, y: GROUND_Y}, {x: 1880, y: GROUND_Y}, {x: 2650, y: GROUND_Y}];
-const fireflies = Array.from({length: 45}, () => ({x: Math.random()*WORLD_W, y: 120+Math.random()*250, vx: (Math.random()-0.5)*0.4, vy: (Math.random()-0.5)*0.3, p: Math.random()*6, warm: Math.random()>0.65}));
+const fireflies = Array.from({length: 50}, () => ({x: Math.random()*WORLD_W, y: 120+Math.random()*250, vx: (Math.random()-0.5)*0.4, vy: (Math.random()-0.5)*0.3, p: Math.random()*6, warm: Math.random()>0.65}));
 
-// --- NPC У КОСТРОВ ---
 const npcs = [
   {x: 245, y: GROUND_Y - 40, name: 'Старый Лесничий', color: '#52796f', lines: [
     'Рыцарь: Приветствую, старик. Не проходил ли здесь воин в синем плаще?',
-    'Лесничий: Твой товарищ? Видел его пару часов назад. Он спешил в глубь чащи...',
+    'Лесничий: Твой товарищ? Видел его пару часов назад. Он ушел в глубь чащи...',
     'Лесничий: Будь осторожен, впереди проснулись лесные твари. Бей их рунами!'
   ]},
   {x: 1085, y: GROUND_Y - 40, name: 'Блуждающий Дух', color: '#7fd8be', lines: [
     'Рыцарь: Дух леса, подскажи — жив ли мой друг, что ушел вперед?',
     'Дух: Его след ведет к древнему алтарю на востоке. Он сражался храбро...',
-    'Дух: Отбивай розовые сферы прыжком в воздухе — это вернет тебе силы!'
+    'Дух: Отбивай розовые сферы прыжком в воздухе — это восстановит твои силы!'
   ]},
   {x: 1915, y: GROUND_Y - 40, name: 'Раненый Разведчик', color: '#e07a5f', lines: [
     'Рыцарь: Держись, брат! Ты видел рыцаря с серебряным щитом?',
-    'Разведчик: Он... он прорвался дальше к темным руинам, но там проснулся Древний Страж.',
-    'Разведчик: Поторопись, он не выстоит в одиночку!'
+    'Разведчик: Он прорвался к алтарю в конце леса, но там проснулся Древний Страж.',
+    'Разведчик: Поторопись, он ранен и не выстоит один!'
+  ]},
+  {x: 2740, y: GROUND_Y - 40, name: 'Товарищ (Сэр Алрик)', color: '#4ea8de', isFriend: true, lines: [
+    'Рыцарь: Алрик! Наконец-то я тебя нашел! Ты цел?',
+    'Алрик: Брат... Я угодил в засаду. Берегись, земля дрожит — Страж Леса идет!',
+    'Рыцарь: Держись за моей спиной. Я покончу с ним!'
   ]}
 ];
 
-// --- ЛЕСНЫЕ ВРАГИ ---
-let enemies = [], enemyShots = [];
-function spawnEnemies() {
-const spots = '550,820,1320,1580,2150,2420,2850'.split(',').map(Number);
-  enemies = spots.map((x, idx) => ({
+let enemies = [], enemyShots = [], boss = null;
+const enemySpots = '550,820,1320,1580,2150,2420'.split(',').map(Number);
+
+function resetWorld() {
+  enemies = enemySpots.map((x, idx) => ({
     x, y: GROUND_Y - 42, w: 28, h: 42, startX: x,
     vx: idx % 2 === 0 ? 1.2 : -1.2, hp: 3, cd: 60 + idx * 15, flash: 0
   }));
+  boss = { active: false, dead: false, x: 3420, y: GROUND_Y - 110, w: 68, h: 110, hp: 45, maxHp: 45, vx: -1.4, cd: 70, flash: 0 };
+  enemyShots = [];
+  gameWin = false;
 }
-spawnEnemies();
+resetWorld();
 
 const p = {x: 110, y: GROUND_Y-44, w: 26, h: 44, vx: 0, vy: 0, speed: 3.6, jump: -10.8, face: 1, ground: false, crouch: false, dashT: 0, dashCd: 0, shootCd: 0, anim: 0, hp: 4, maxHp: 4, invuln: 0};
 let bullets = [], parts = [];
@@ -93,12 +98,12 @@ function addParts(x, y, c, n = 8, sp = 2.5) {
 }
 
 function hurtPlayer() {
-  if (p.invuln > 0 || p.dashT > 0) return;
+  if (p.invuln > 0 || p.dashT > 0 || gameWin) return;
   p.hp--; p.invuln = 65; shake = 8; playSound('hit');
   addParts(p.x + p.w/2, p.y + p.h/2, '#ff2a55', 14, 3);
   if (p.hp <= 0) {
     p.hp = p.maxHp; p.x = 110; p.y = GROUND_Y - 44; p.vx = 0; p.vy = 0;
-    enemyShots = []; spawnEnemies();
+    resetWorld();
   }
 }
 
@@ -118,12 +123,19 @@ function update() {
   if (shake > 0) shake *= 0.85;
   if (p.invuln > 0) p.invuln--;
 
-  // Обработка диалогов с NPC (клавиша E или кнопка E)
+  if (gameWin) {
+    if (keys.KeyR || keys.KeyE) { p.hp = p.maxHp; p.x = 110; resetWorld(); }
+    return;
+  }
+
   if (keys.KeyE && !ePressed) {
     ePressed = true;
     if (activeDialog) {
       activeDialog.step++;
-      if (activeDialog.step >= activeDialog.npc.lines.length) activeDialog = null;
+      if (activeDialog.step >= activeDialog.npc.lines.length) {
+        if (activeDialog.npc.isFriend && !boss.dead) { boss.active = true; shake = 14; playSound('hit'); }
+        activeDialog = null;
+      }
     } else {
       const near = npcs.find(n => Math.abs((p.x + p.w/2) - (n.x + 12)) < 55);
       if (near) { activeDialog = {npc: near, step: 0}; p.vx = 0; }
@@ -158,7 +170,6 @@ function update() {
         p.vy = p.jump; p.ground = false; playSound('jump');
         addParts(p.x + p.w/2, p.y + p.h, '#7fd8be', 6, 1.8);
       } else {
-        // Парирование розовых сфер в воздухе (как в Cuphead)
         for (let i = enemyShots.length - 1; i >= 0; i--) {
           const s = enemyShots[i];
           if (s.pink && Math.hypot((p.x + p.w/2) - s.x, (p.y + p.h/2) - s.y) < 38) {
@@ -173,7 +184,8 @@ function update() {
   }
 
   const prevBot = p.y + p.h;
-  p.x = Math.max(10, Math.min(WORLD_W - p.w - 10, p.x + p.vx));
+  const minX = boss.active ? 2780 : 10;
+  p.x = Math.max(minX, Math.min(WORLD_W - p.w - 10, p.x + p.vx));
   p.y += p.vy;
 
   p.ground = false;
@@ -189,39 +201,58 @@ function update() {
   p.anim = (Math.abs(p.vx) > 0.2 && p.ground) ? p.anim + 0.22 : 0;
   if (sh && p.shootCd === 0) { shoot(); p.shootCd = 12; }
 
-  // Обновление снарядов игрока и попадания по врагам
+  if (p.x > 2900 && !boss.active && !boss.dead) { boss.active = true; shake = 12; }
+
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i]; b.x += b.vx; b.y += b.vy; b.life--;
     let hit = false;
     for (let j = enemies.length - 1; j >= 0; j--) {
       const en = enemies[j];
       if (b.x > en.x && b.x < en.x + en.w && b.y > en.y && b.y < en.y + en.h) {
-        en.hp--; en.flash = 6; hit = true; playSound('hit');
-        addParts(b.x, b.y, '#ffb703', 6, 2);
+        en.hp--; en.flash = 6; hit = true; playSound('hit'); addParts(b.x, b.y, '#ffb703', 6, 2);
         if (en.hp <= 0) { addParts(en.x + 14, en.y + 20, '#7fd8be', 14, 3); enemies.splice(j, 1); }
         break;
+      }
+    }
+    if (!hit && boss.active && !boss.dead && b.x > boss.x && b.x < boss.x + boss.w && b.y > boss.y && b.y < boss.y + boss.h) {
+      boss.hp--; boss.flash = 5; hit = true; playSound('hit'); addParts(b.x, b.y, '#ff7b00', 8, 2.5);
+      if (boss.hp <= 0) {
+        boss.dead = true; boss.active = false; gameWin = true; shake = 20; playSound('parry');
+        addParts(boss.x + 34, boss.y + 55, '#ffb703', 45, 5);
       }
     }
     if (hit || b.life <= 0) { if (!hit) addParts(b.x, b.y, '#ff7b00', 4, 1.2); bullets.splice(i, 1); }
   }
 
-  // Обновление лесных врагов и их выстрелов
   for (const en of enemies) {
     if (en.flash > 0) en.flash--;
     en.x += en.vx;
     if (Math.abs(en.x - en.startX) > 75) en.vx *= -1;
     if (p.x + p.w > en.x && p.x < en.x + en.w && p.y + p.h > en.y && p.y < en.y + en.h) hurtPlayer();
-
     en.cd--;
     if (en.cd <= 0 && Math.abs(p.x - en.x) < 420) {
       en.cd = 115;
-      const dir = p.x < en.x ? -1 : 1;
-      enemyShots.push({x: en.x + 14, y: en.y + 18, vx: dir * 4.2, pink: Math.random() < 0.35, life: 130});
+      enemyShots.push({x: en.x + 14, y: en.y + 18, vx: (p.x < en.x ? -1 : 1) * 4.2, vy: 0, pink: Math.random() < 0.35, life: 130});
+    }
+  }
+
+  if (boss.active && !boss.dead) {
+    if (boss.flash > 0) boss.flash--;
+    const rage = boss.hp < 22 ? 1.55 : 1;
+    boss.x += boss.vx * rage;
+    if (boss.x < 2820 || boss.x > 3480) boss.vx *= -1;
+    if (p.x + p.w > boss.x && p.x < boss.x + boss.w && p.y + p.h > boss.y && p.y < boss.y + boss.h) hurtPlayer();
+    boss.cd--;
+    if (boss.cd <= 0) {
+      boss.cd = Math.round(75 / rage);
+      const dir = p.x < boss.x + 34 ? -1 : 1;
+      enemyShots.push({x: boss.x + 34, y: boss.y + 45, vx: dir * 5.2, vy: 0, pink: false, life: 140});
+      enemyShots.push({x: boss.x + 34, y: boss.y + 25, vx: dir * 4.4, vy: -1.4, pink: true, life: 140});
     }
   }
 
   for (let i = enemyShots.length - 1; i >= 0; i--) {
-    const s = enemyShots[i]; s.x += s.vx; s.life--;
+    const s = enemyShots[i]; s.x += s.vx; s.y += (s.vy || 0); s.life--;
     if (Math.hypot((p.x + p.w/2) - s.x, (p.y + p.h/2) - s.y) < 16) { hurtPlayer(); enemyShots.splice(i, 1); continue; }
     if (s.life <= 0) enemyShots.splice(i, 1);
   }
@@ -237,7 +268,6 @@ function update() {
   camX += (p.x - canvas.width * 0.35 - camX) * 0.12;
   camX = Math.max(0, Math.min(WORLD_W - canvas.width, camX));
 }
-
 function drawPine(x, y, w, h, c) {
   ctx.fillStyle = c;
   for (let i = 0; i < 4; i++) {
@@ -264,6 +294,23 @@ function drawKnight(x, y) {
   ctx.fillStyle = '#ff7b00'; ctx.fillRect(8, 18+bob, 14, 3);
   ctx.fillStyle = '#ffb703'; ctx.fillRect(6, 15+bob, 3, 9);
   ctx.restore();
+}
+
+function drawBoss() {
+  if (!boss || boss.dead) return;
+  const bx = Math.round(boss.x), by = Math.round(boss.y);
+  ctx.fillStyle = boss.flash > 0 ? '#ffffff' : '#102a2e';
+  ctx.fillRect(bx, by + 20, boss.w, boss.h - 20);
+  ctx.fillStyle = boss.flash > 0 ? '#ffffff' : '#1b4332';
+  ctx.fillRect(bx + 10, by, boss.w - 20, 28);
+  // Ветвистые рога Стража
+  ctx.fillStyle = '#52796f';
+  ctx.fillRect(bx + 4, by - 18, 6, 22); ctx.fillRect(bx - 4, by - 14, 10, 5);
+  ctx.fillRect(bx + boss.w - 10, by - 18, 6, 22); ctx.fillRect(bx + boss.w - 6, by - 14, 10, 5);
+  // Горящие глаза и руна в груди
+  ctx.fillStyle = boss.hp < 22 ? '#ff2a55' : '#ffb703';
+  ctx.fillRect(bx + 18, by + 10, 8, 5); ctx.fillRect(bx + 42, by + 10, 8, 5);
+  ctx.fillRect(bx + 28, by + 48, 12, 18);
 }
 
 function draw() {
@@ -304,24 +351,25 @@ function draw() {
   ctx.fillStyle = '#061216'; ctx.fillRect(0, GROUND_Y, WORLD_W, canvas.height - GROUND_Y);
   ctx.fillStyle = '#1b4332'; ctx.fillRect(0, GROUND_Y, WORLD_W, 6);
 
-  // Отрисовка NPC (путников у костров)
   for (const n of npcs) {
     ctx.fillStyle = n.color; ctx.fillRect(n.x, n.y + 12, 22, 28);
     ctx.fillStyle = '#d8f3dc'; ctx.fillRect(n.x + 4, n.y, 14, 12);
     ctx.fillStyle = '#ffb703'; ctx.fillRect(n.x + 6, n.y + 4, 3, 3); ctx.fillRect(n.x + 12, n.y + 4, 3, 3);
-    if (Math.abs((p.x + p.w/2) - (n.x + 11)) < 55 && !activeDialog) {
+    if (n.isFriend) { ctx.fillStyle = '#adb5bd'; ctx.fillRect(n.x - 4, n.y + 14, 6, 18); }
+    if (Math.abs((p.x + p.w/2) - (n.x + 11)) < 55 && !activeDialog && !boss.active) {
       ctx.fillStyle = '#ffb703'; ctx.font = 'bold 12px monospace';
       ctx.fillText('[E] Спросить', n.x - 24, n.y - 10);
     }
   }
 
-  // Отрисовка лесных врагов
   for (const en of enemies) {
     ctx.fillStyle = en.flash > 0 ? '#ffffff' : '#1b3a3a';
     ctx.fillRect(Math.round(en.x), Math.round(en.y), en.w, en.h);
     ctx.fillStyle = '#2d6a4f'; ctx.fillRect(Math.round(en.x + 4), Math.round(en.y - 5), 6, 5); ctx.fillRect(Math.round(en.x + 18), Math.round(en.y - 5), 6, 5);
     ctx.fillStyle = '#7fd8be'; ctx.fillRect(Math.round(en.x + 6), Math.round(en.y + 10), 4, 4); ctx.fillRect(Math.round(en.x + 18), Math.round(en.y + 10), 4, 4);
   }
+
+  drawBoss();
 
   for (const s of enemyShots) {
     ctx.fillStyle = s.pink ? '#ff70a6' : '#7fd8be';
@@ -339,13 +387,22 @@ function draw() {
   drawKnight(p.x, p.y);
   ctx.restore();
 
-  // HUD здоровья
+  // HUD здоровья героя
   for (let i = 0; i < p.maxHp; i++) {
     ctx.fillStyle = i < p.hp ? '#ff7b00' : '#183d42'; ctx.fillRect(18 + i*24, 18, 16, 16);
     ctx.strokeStyle = '#ffb703'; ctx.strokeRect(18 + i*24, 18, 16, 16);
   }
 
-  // Окно диалога с путником
+  // Полоска здоровья Главного Босса
+  if (boss && boss.active && !boss.dead) {
+    ctx.fillStyle = 'rgba(4, 12, 16, 0.85)'; ctx.fillRect(200, 18, 400, 18);
+    ctx.fillStyle = '#ff2a55'; ctx.fillRect(202, 20, Math.max(0, 396 * (boss.hp / boss.maxHp)), 14);
+    ctx.strokeStyle = '#ffb703'; ctx.strokeRect(200, 18, 400, 18);
+    ctx.fillStyle = '#d8f3dc'; ctx.font = 'bold 12px monospace';
+    ctx.fillText('ДРЕВНИЙ СТРАЖ ЛЕСА', 330, 50);
+  }
+
+  // Окно диалога
   if (activeDialog) {
     ctx.fillStyle = 'rgba(4, 12, 16, 0.92)'; ctx.fillRect(40, 295, 720, 125);
     ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 2; ctx.strokeRect(40, 295, 720, 125);
@@ -355,6 +412,19 @@ function draw() {
     ctx.fillText(activeDialog.npc.lines[activeDialog.step], 60, 352);
     ctx.fillStyle = '#7fd8be'; ctx.font = '12px monospace';
     ctx.fillText('[Нажми E чтобы продолжить]', 540, 402);
+  }
+
+  // Финальный экран победы
+  if (gameWin) {
+    ctx.fillStyle = 'rgba(4, 12, 16, 0.88)'; ctx.fillRect(120, 110, 560, 220);
+    ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 3; ctx.strokeRect(120, 110, 560, 220);
+    ctx.fillStyle = '#ffb703'; ctx.font = 'bold 24px monospace';
+    ctx.fillText('СТРАЖ ПОВЕРЖЕН!', 285, 160);
+    ctx.fillStyle = '#d8f3dc'; ctx.font = '14px monospace';
+    ctx.fillText('Ты спас своего товарища Сэра Алрика из ночного леса.', 175, 205);
+    ctx.fillText('Вместе вы возвращаетесь к свету костров...', 220, 230);
+    ctx.fillStyle = '#7fd8be'; ctx.font = 'bold 13px monospace';
+    ctx.fillText('[Нажми E или R, чтобы пройти заново]', 255, 290);
   }
 }
 
