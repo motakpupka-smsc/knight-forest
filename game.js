@@ -82,7 +82,7 @@ function resetWorld() {
     x, y: GROUND_Y - 42, w: 28, h: 42, startX: x,
     vx: idx % 2 === 0 ? 1.2 : -1.2, hp: 3, cd: 60 + idx * 15, flash: 0
   }));
-  boss = { active: false, dead: false, x: 3420, y: GROUND_Y - 110, w: 68, h: 110, hp: 45, maxHp: 45, vx: -1.4, cd: 70, flash: 0 };
+  boss = { active: false, dead: false, x: 3080, y: GROUND_Y - 110, w: 68, h: 110, hp: 45, maxHp: 45, vx: -2.2, cd: 70, flash: 0 };
   enemyShots = [];
   gameWin = false;
 }
