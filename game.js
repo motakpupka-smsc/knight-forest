@@ -89,7 +89,7 @@ function resetWorld() {
 resetWorld();
 
 const p = {x: 110, y: GROUND_Y-44, w: 26, h: 44, vx: 0, vy: 0, speed: 3.6, jump: -10.8, face: 1, ground: false, crouch: false, dashT: 0, dashCd: 0, shootCd: 0, anim: 0, hp: 4, maxHp: 4, invuln: 0};
-let bullets = [], parts = [];
+let bullets = new Array(), parts = new Array();
 function addParts(x, y, c, n = 8, sp = 2.5) {
   for (let i = 0; i < n; i++) {
     const a = Math.random()*Math.PI*2, s = Math.random()*sp + 0.5;
