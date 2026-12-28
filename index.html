@@ -10,11 +10,12 @@
   canvas { border: 2px solid #183d42; box-shadow: 0 0 40px #000; image-rendering: pixelated; background: #071318; max-width: 100%; max-height: 100%; }
   #hint { position: absolute; bottom: 12px; font-size: 12px; color: #7fd8be; background: rgba(7,19,24,0.8); padding: 5px 12px; border: 1px solid #183d42; border-radius: 6px; pointer-events: none; }
   b { color: #ffb703; }
-  .touch-ui { position: absolute; bottom: 16px; display: none; gap: 10px; z-index: 10; }
-  #t-left { left: 16px; }
-  #t-right { right: 16px; }
-  .t-btn { width: 52px; height: 52px; background: rgba(13, 37, 44, 0.7); border: 2px solid #52796f; border-radius: 50%; color: #d8f3dc; font-weight: bold; font-size: 16px; display: flex; justify-content: center; align-items: center; }
-  .t-btn:active { background: rgba(255, 183, 3, 0.45); border-color: #ffb703; }
+  .touch-ui { position: absolute; bottom: 14px; display: none; gap: 6px; z-index: 10; pointer-events: none; }
+  #t-left { left: 8px; }
+  #t-right { right: 8px; }
+  .t-btn { pointer-events: auto; width: 42px; height: 42px; background: rgba(13, 37, 44, 0.75); border: 2px solid #52796f; border-radius: 50%; color: #d8f3dc; font-weight: bold; font-size: 15px; display: flex; justify-content: center; align-items: center; }
+  .t-btn:active { background: rgba(255, 183, 3, 0.5); border-color: #ffb703; }
+  @media (min-width: 600px) { .touch-ui { gap: 10px; } #t-left { left: 16px; } #t-right { right: 16px; } .t-btn { width: 52px; height: 52px; } }
   @media (pointer: coarse) { .touch-ui { display: flex; } #hint { display: none; } }
 </style>
 </head>
