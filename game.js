@@ -75,7 +75,7 @@ const npcs = [
 // --- ЛЕСНЫЕ ВРАГИ ---
 let enemies = [], enemyShots = [];
 function spawnEnemies() {
-  const spots = '550,820,1320,1580,2150,2420,2850'.split(',').map(Number);
+const spots = '550,820,1320,1580,2150,2420,2850'.split(',').map(Number);
   enemies = spots.map((x, idx) => ({
     x, y: GROUND_Y - 42, w: 28, h: 42, startX: x,
     vx: idx % 2 === 0 ? 1.2 : -1.2, hp: 3, cd: 60 + idx * 15, flash: 0
